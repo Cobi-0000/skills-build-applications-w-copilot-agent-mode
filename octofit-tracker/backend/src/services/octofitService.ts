@@ -112,13 +112,16 @@ export async function getLeaderboard() {
 
   const teamIds = totals.map((total) => total._id);
   const teams = await Team.find({ _id: { $in: teamIds } }).lean();
-  const teamNames = new Map(
-    teams.map((team) => [team._id.toString(), team.name]),
-  );
+  const teamNames = new Map<string, string>();
+  for (const team of teams) {
+    if (team.name) teamNames.set(team._id.toString(), team.name);
+  }
 
   return totals
     .map((total) => {
-      const teamName = teamNames.get(total._id?.toString());
+      const teamId = total._id?.toString();
+      if (!teamId) return null;
+      const teamName = teamNames.get(teamId);
       return teamName ? { teamName, totalPoints: total.totalPoints } : null;
     })
     .filter((entry): entry is { teamName: string; totalPoints: number } => entry !== null)
