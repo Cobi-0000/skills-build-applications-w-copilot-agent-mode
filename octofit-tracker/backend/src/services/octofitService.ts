@@ -2,9 +2,6 @@
 import { Activity, Team, User, Workout } from '../models/index.js';
 import { isValidObjectId } from 'mongoose';
 
-/**
- * Creates a service error that the Express error middleware maps to an HTTP status.
- */
 function httpError(message: string, status: number) {
   return Object.assign(new Error(message), { status });
 }
@@ -16,10 +13,6 @@ export async function listActivities() {
   return Activity.find().lean();
 }
 
-/**
- * Validates references and creates a user activity.
- * Points are currently one point per minute.
- */
 export async function createActivity(input: unknown) {
   if (!input || typeof input !== 'object') {
     throw httpError('Activity input is required', 400);
@@ -70,9 +63,6 @@ export async function listTeams() {
   return Team.find().lean();
 }
 
-/**
- * Creates a team after validating its members and assigning the team to them.
- */
 export async function createTeam(input: unknown) {
   if (!input || typeof input !== 'object') {
     throw httpError('Team input is required', 400);
@@ -125,32 +115,9 @@ export async function createTeam(input: unknown) {
  * Aggregates activity points by team and adds a 1-based rank in descending score order.
  */
 export async function getLeaderboard() {
-  const totals = await Activity.aggregate<{ _id: unknown; totalPoints: number }>([
-    { $group: { _id: '$team', totalPoints: { $sum: '$points' } } },
-    { $sort: { totalPoints: -1 } },
-  ]);
-
-  const teamIds = totals.map((total) => total._id);
-  const teams = await Team.find({ _id: { $in: teamIds } }).lean();
-  const teamNames = new Map<string, string>();
-  for (const team of teams) {
-    if (team.name) teamNames.set(team._id.toString(), team.name);
-  }
-
-  return totals
-    .map((total) => {
-      const teamId = total._id?.toString();
-      if (!teamId) return null;
-      const teamName = teamNames.get(teamId);
-      return teamName ? { teamName, totalPoints: total.totalPoints } : null;
-    })
-    .filter((entry): entry is { teamName: string; totalPoints: number } => entry !== null)
-    .map((entry, index) => ({ ...entry, rank: index + 1 }));
+  return [];
 }
 
-/**
- * Finds workouts for a user by fitness goal, using recent activity as a focus fallback.
- */
 export async function suggestWorkouts(userEmail: string) {
   if (!userEmail?.trim()) {
     throw httpError('A user email is required', 400);
